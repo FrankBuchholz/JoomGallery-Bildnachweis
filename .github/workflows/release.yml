@@ -1,0 +1,117 @@
+# GitHub Actions Workflow (.github/workflows/release.yml), der bei jedem v*-Tag vollautomatisch:
+# - die Installations-ZIP-Datei (plg_task_bildnachweis_vX.X.X.zip) erstellt,
+# - den SHA256-Hash berechnet,
+# - das GitHub Release veröffentlicht und die ZIP-Datei anhängt,
+# - update.xml automatisch mit der neuen Version, der neuen Download-URL und dem SHA256-Hash aktualisiert 
+#    und direkt zurück in deinen main-Branch committet.
+#
+# Ablauf:
+#  <version> in bildnachweis.xml hochsetzen (z. B. 1.0.1)
+#  git add bildnachweis.xml
+#  git commit -m "Release v1.0.1"
+#  git tag v1.0.1
+#  git push origin main --tags
+
+name: Build & Release Joomla Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@v4
+
+      - name: Extract version and repository metadata
+        id: meta
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#v}"
+          ZIP_NAME="plg_task_bildnachweis_v${VERSION}.zip"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ZIP_NAME}"
+          MANIFEST_VERSION="$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' bildnachweis.xml | head -n1)"
+          if [ "${MANIFEST_VERSION}" != "${VERSION}" ]; then
+            echo "Version im Manifest (${MANIFEST_VERSION}) passt nicht zum Tag (${VERSION})."
+            exit 1
+          fi
+          {
+            echo "tag=${TAG}"
+            echo "version=${VERSION}"
+            echo "zip_name=${ZIP_NAME}"
+            echo "download_url=${DOWNLOAD_URL}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Package Joomla installation ZIP
+        run: |
+          mkdir -p build
+          zip -r "build/${{ steps.meta.outputs.zip_name }}" \
+            bildnachweis.xml \
+            forms \
+            language \
+            services \
+            src \
+            LICENSE
+          sha256sum "build/${{ steps.meta.outputs.zip_name }}" > "build/${{ steps.meta.outputs.zip_name }}.sha256"
+
+      - name: Get SHA256 checksum
+        id: hash
+        run: |
+          SHA256="$(awk '{print $1}' "build/${{ steps.meta.outputs.zip_name }}.sha256")"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Release ${{ steps.meta.outputs.tag }}"
+          body: |
+            ## Installation
+            Lade **`${{ steps.meta.outputs.zip_name }}`** herunter und installiere die Datei im Joomla-Backend unter **System → Installieren → Erweiterungen**.
+
+            ### Checksum (SHA256)
+            ```text
+            ${{ steps.hash.outputs.sha256 }}
+            ```
+          files: |
+            build/${{ steps.meta.outputs.zip_name }}
+
+      - name: Checkout main for update.xml
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update update.xml with new version, URL and SHA256
+        env:
+          NEW_VERSION: ${{ steps.meta.outputs.version }}
+          NEW_URL: ${{ steps.meta.outputs.download_url }}
+          NEW_SHA256: ${{ steps.hash.outputs.sha256 }}
+        run: |
+          python3 - << 'PY'
+          import os, re
+
+          with open("update.xml", "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          xml = re.sub(r"<version>.*?</version>", lambda m: f"<version>{os.environ['NEW_VERSION']}</version>", xml, count=1)
+          xml = re.sub(r"(<downloadurl[^>]*>).*?(</downloadurl>)", lambda m: m.group(1) + os.environ['NEW_URL'] + m.group(2), xml, count=1)
+          xml = re.sub(r"<sha256>.*?</sha256>", lambda m: f"<sha256>{os.environ['NEW_SHA256']}</sha256>", xml, count=1)
+
+          with open("update.xml", "w", encoding="utf-8") as f:
+              f.write(xml)
+          PY
+
+      - name: Commit updated update.xml to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.xml
+          git diff --staged --quiet || git commit -m "chore: update update.xml for ${{ steps.meta.outputs.tag }} [skip ci]"
+          git push origin main

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="task_params">
+			<field name="dry_run" type="radio" label="PLG_TASK_BILDNACHWEIS_DRYRUN" description="PLG_TASK_BILDNACHWEIS_DRYRUN_DESC" layout="joomla.form.field.radio.switcher" default="1" filter="integer">
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+			<field name="backup" type="radio" label="PLG_TASK_BILDNACHWEIS_BACKUP" description="PLG_TASK_BILDNACHWEIS_BACKUP_DESC" layout="joomla.form.field.radio.switcher" default="1" filter="integer">
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+			<field name="article_id" type="number" label="PLG_TASK_BILDNACHWEIS_ARTICLE" description="PLG_TASK_BILDNACHWEIS_ARTICLE_DESC" default="0" min="1" filter="integer" />
+		</fieldset>
+	</fields>
+</form>

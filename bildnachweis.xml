@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="task" method="upgrade">
+	<name>PLG_TASK_BILDNACHWEIS</name>
+	<author>Frank Buchholz</author>
+	<creationDate>2026-12-08</creationDate>
+	<copyright>(C) 2026 Frank Buchholz</copyright>
+	<license>GNU General Public License version 3 or later; see LICENSE</license>
+	<authorEmail>frank.buchholz@web.de</authorEmail>
+	<authorUrl>https://github.com/FrankBuchholz</authorUrl>
+	<version>1.0.6</version>
+	<description>PLG_TASK_BILDNACHWEIS_XML_DESCRIPTION</description>
+
+	<namespace path="src">Landfrauen\Plugin\Task\Bildnachweis</namespace>
+
+	<files>
+		<folder plugin="bildnachweis">services</folder>
+		<folder>forms</folder>
+		<folder>src</folder>
+	</files>
+
+	<languages folder="language">
+		<language tag="de-DE">de-DE/plg_task_bildnachweis.ini</language>
+		<language tag="de-DE">de-DE/plg_task_bildnachweis.sys.ini</language>
+		<language tag="en-GB">en-GB/plg_task_bildnachweis.ini</language>
+		<language tag="en-GB">en-GB/plg_task_bildnachweis.sys.ini</language>
+	</languages>
+
+	<updateservers>
+		<server type="extension" priority="1" name="Task - JoomGallery Bildnachweis">https://raw.githubusercontent.com/FrankBuchholz/JoomGallery-Bildnachweis/main/update.xml</server>
+	</updateservers>
+</extension>
