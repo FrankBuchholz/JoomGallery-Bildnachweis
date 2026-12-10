@@ -10,9 +10,9 @@
 		<version>1.0.6</version>
 		<infourl title="JoomGallery Bildnachweis Releases">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/releases</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/archive/refs/tags/1.0.5.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/releases/download/v1.0.6/plg_task_bildnachweis_v1.0.6.zip</downloadurl>
 		</downloads>
-		<sha256>HIER_SHA256_HASH_VON_ZIP_DATEI_EINTRAGEN</sha256>
+		<sha256>696e053ab104a23b0151a3558cfb48eb802fa8a6e6565fa7377693f7e0f02d0b</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>
