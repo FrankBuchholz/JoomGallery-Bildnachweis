@@ -1,0 +1,49 @@
+# Standard-Erkennung für alle Dateien
+* text=auto
+
+# PHP-, XML- und Web-Dateien einheitlich mit LF
+*.php text eol=lf
+*.xml text eol=lf
+*.ini text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Falls Build- oder Deployment-Skripte genutzt werden
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Typische Joomla-Assets & Archive als Binärdateien schützen
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
+
+# Diffs für Lockfiles & kompilierte Assets übersichtlich halten
+composer.lock -diff
+package-lock.json -diff
+*.min.js -diff
+*.min.css -diff
+
+# GitHub-Sprachstatistik bereinigen (optional, falls vendor/ eingecheckt wird)
+vendor/* linguist-vendored
+media/* linguist-vendored
+
+# Entwicklungsdateien beim Erstellen von Release-ZIPs ausschließen
+.gitattributes export-ignore
+.gitignore export-ignore
+.github export-ignore
+tests export-ignore
+composer.json export-ignore
+composer.lock export-ignore
+package.json export-ignore
+package-lock.json export-ignore
+README.md export-ignore

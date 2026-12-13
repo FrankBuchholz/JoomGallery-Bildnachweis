@@ -103,6 +103,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 			}
 
 			$viaField         = 0;  // Count of images referenced via intro/fulltext fields
+			$viaHtml          = 0;  // Count of images referenced via HTML attributes (src/href) in the text
 			$unmatched        = 0;	// Count of images referenced but not matched to any image ID
 			$unmatchedSamples = []; // Sample of unmatched references for logging
 			$imgArt           = []; // Mapping of image IDs to article IDs where they are used
@@ -117,19 +118,33 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 				// Combine introtext and fulltext for searching
 				$text = $a->introtext . "\n" . $a->fulltext;
 
-				// Search joomplu tag
-				if (preg_match_all('~\{joomplu:(\d+)[\s}]~', $text, $m)) {
+				// Search joomplu tag (relaxed to catch html code as well)
+				//if (preg_match_all('~\{joomplu:(\d+)[\s}]~', $text, $m)) {
+				if (preg_match_all('~joomplu:(\d+)~', $text, $m)) {
 					// For each found image ID, mark it as used in this article
 					foreach ($m[1] as $id) {
 						$imgArt[(int) $id][(int) $a->id] = true;
 					}
 				}
 
-				// Search joomplucat tag
-				if (preg_match_all('~\{joomplucat:(\d+)[\s}]~', $text, $m)) {
+				// Search joomplucat tag (relaxed to catch html code as well)
+				//if (preg_match_all('~\{joomplucat:(\d+)[\s}]~', $text, $m)) {
+				if (preg_match_all('~joomplucat:(\d+)~', $text, $m)) {
 					// For each found category ID, mark it as used in this article
 					foreach ($m[1] as $id) {
 						$catArt[(int) $id][(int) $a->id] = true;
+					}
+				}
+
+				// Search HTML references in src/href attributes (any attribute order)
+				if (preg_match_all('~\b(?:src|href)\s*=\s*(["\'])(.*?)\1~is', $text, $m)) {
+					foreach ($m[2] as $url) {
+						$iid = $this->imageIdFromReference($url, []);
+
+						if ($iid > 0 && isset($images[$iid])) {
+							$imgArt[$iid][(int) $a->id] = true;
+							$viaHtml++;
+						}
 					}
 				}
 
@@ -257,7 +272,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 				$items   .= '<li><a href="joomplulink:' . (int) $u->id . ' view=image">' 
 				            . (int) $u->id 
 				            . ' – ' . htmlspecialchars((string) $u->title, ENT_QUOTES)
-					        . ' (' . htmlspecialchars((string) $catTitle, ENT_QUOTES) . ')' 
+				            . ' (' . htmlspecialchars((string) $catTitle, ENT_QUOTES) . ')' 
 				            . '</a></li>';
 			}
 
@@ -268,7 +283,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 			// Wrap the list of unused images in a div with an ID for styling and identification
 			$listeH = '<div id="crossref"><p>'
 				      . Text::sprintf('PLG_TASK_BILDNACHWEIS_UNUSED_IMAGES', $stand, \count($unused))
-			          . '</p><ul>'
+				      . '</p><ul>'
 				      . $items 
 				      . '</ul></div>';
 
@@ -321,8 +336,8 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 
 			$this->logTask($summary);
 
-			// Log the counts of images referenced via intro/fulltext fields and unmatched references
-			$this->logTask(Text::sprintf('PLG_TASK_BILDNACHWEIS_LOG_FIELD_STATS', $viaField, $unmatched));
+			// Log the counts of images referenced via intro/fulltext fields or HTML attributes and unmatched references
+			$this->logTask(Text::sprintf('PLG_TASK_BILDNACHWEIS_LOG_STATS', $viaField, $viaHtml, $unmatched));
 
 			// Log samples of unmatched references for debugging purposes
 			foreach ($unmatchedSamples as $u) {
@@ -474,7 +489,9 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 
 	/**
 	 * Extract the image ID from a reference string.
-	 *
+	 * Out of scope:
+	 *   <img src="images/joomgallery/details/…/foo.jpg"> (Just the filename in the html text)
+	 *   /bildergalerie/images/1254-... (SEF Links)
 	 * @param   string  $ref     The reference string.
 	 * @param   array   $byFile  Mapping of lowercase filenames to image IDs.
 	 *
@@ -482,32 +499,37 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 	 */
 	private function imageIdFromReference(string $ref, array $byFile): int
 	{
+		// Decode HTML entities such as &amp; in URLs taken from HTML attributes
+    $ref = html_entity_decode($ref, ENT_QUOTES | ENT_HTML5);
+
 		// Check for joomplu tag
-		if (preg_match('~joomplu:(\d+)~', $ref, $m)) {
-			return (int) $m[1];
-		}
+    if (preg_match('~joomplu:(\d+)~', $ref, $m)) {
+        return (int) $m[1];
+    }
 
 		// Does the URL contain "joomgallery"? If so, try to extract the image ID from the URL parameters or path.
-		if (stripos($ref, 'joomgallery') !== false) {
-			// Check for id parameter in the URL, example: index.php?option=com_joomgallery&view=image&id=42
-			if (preg_match('~[?&]id=(\d+)~', $ref, $m)) {
-				return (int) $m[1];
-			}
+    if (stripos($ref, 'joomgallery') !== false) {
+				// Check for id parameter in the URL of an image view, example: index.php?option=com_joomgallery&view=image&id=42
+				// (a category link such as view=category&id=5 must not count as image)
+        if (preg_match('~[?&]view=(?:image|detail)(?:&|$)~i', $ref)
+            && preg_match('~[?&]id=(\d+)~', $ref, $m)) {
+            return (int) $m[1];
+        }
 
-			// Check for /image/{id} pattern in the URL, example: /joomgallery/image/42
-			if (preg_match('~/image/(\d+)(?:-|[/?#]|$)~', $ref, $m)) {
-				return (int) $m[1];
-			}
-		}
+				// Check for /image/{id} pattern in the URL, example: /joomgallery/image/42
+        if (preg_match('~/image/(\d+)(?:-|[/?#]|$)~', $ref, $m)) {
+            return (int) $m[1];
+        }
+    }
 
 		// If no ID was found, try to match the filename in the reference against the known images.
-		$path = preg_split('~[#?]~', $ref)[0];
+    $path = preg_split('~[#?]~', $ref)[0];
 
 		// Extract the base name of the path, decode it, and convert to lowercase for matching
-		$name = strtolower(rawurldecode(basename($path)));
+    $name = strtolower(rawurldecode(basename($path)));
 
 		// Return the corresponding image ID from the mapping, or 0 if not found
-		return $byFile[$name] ?? 0;
+    return $byFile[$name] ?? 0;
 	}
 
 	/**

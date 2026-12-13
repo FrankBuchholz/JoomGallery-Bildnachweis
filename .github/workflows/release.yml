@@ -3,7 +3,7 @@
 # - den SHA256-Hash berechnet,
 # - das GitHub Release veröffentlicht und die ZIP-Datei anhängt,
 # - update.xml automatisch mit der neuen Version, der neuen Download-URL und dem SHA256-Hash aktualisiert 
-#    und direkt zurück in deinen main-Branch committet.
+#   und direkt zurück in deinen main-Branch committet.
 #
 # Ablauf:
 #  <version> in bildnachweis.xml hochsetzen (z. B. 1.0.1)
