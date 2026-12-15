@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+	<changelog>
+		<element>bildnachweis</element>
+		<type>plugin</type>
+		<version>1.0.9</version>
+		<fix>
+			<item>Bilder ohne Verweis werden nicht mehr nur wegen überzähliger Leerzeichen als geändert gezählt.</item>
+		</fix>
+		<addition>
+			<item>HTML-Verweise (img/a) auf Bilder werden erkannt.</item>
+			<item>Das Protokoll nennt den Artikel für die Liste der nicht verwendeten Bilder und schlüsselt die Änderungen auf.</item>
+		</addition>
+		<change>
+			<item>Die Angaben im Protokoll zu  Einleitungs-/Beitragsbildern zählen nur noch neue Zuordnungen.</item>
+		</change>
+	</changelog>
+	<changelog>
+		<element>bildnachweis</element>
+		<type>plugin</type>
+		<version>1.0.8</version>
+		<note>
+			<item>Erster Eintrag im Änderungsprotokoll.</item>
+		</note>
+	</changelog>
+</changelogs>

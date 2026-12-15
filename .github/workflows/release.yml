@@ -6,11 +6,17 @@
 #   und direkt zurück in deinen main-Branch committet.
 #
 # Ablauf:
-#  <version> in bildnachweis.xml hochsetzen (z. B. 1.0.1)
-#  git add bildnachweis.xml
+#  Änderungen in den Dateien vornehmen, committen und pushen.  
+#  bildnachweis.xml
+#    <creationDate> anpassen und <version> hochsetzen (ohne "v", z. B. 1.0.1)
+#  changelog.xml
+#    Oben einen neuen Abschitt <changelog> mit <element>, <type> und <version> (ohne "v") ergänzen.
+#    Danach folgen optional die Abschnitte nach Art der Änderung <security>, <fix>, <language>, <addition>, <change>, <remove>, <note>. 
+#  git add bildnachweis.xml changelog.xml
+#  git status
 #  git commit -m "Release v1.0.1"
 #  git tag v1.0.1
-#  git push origin main --tags
+#  git push origin main v1.0.1
 
 name: Build & Release Joomla Plugin
 
