@@ -7,12 +7,12 @@
 		<type>plugin</type>
 		<folder>task</folder>
 		<client>site</client>
-		<version>1.0.8</version>
+		<version>1.0.9</version>
 		<infourl title="JoomGallery Bildnachweis Releases">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/releases</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/releases/download/v1.0.8/plg_task_bildnachweis_v1.0.8.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/releases/download/v1.0.9/plg_task_bildnachweis_v1.0.9.zip</downloadurl>
 		</downloads>
-		<sha256>61586ac04326354d4b2d6fcd2cb8de1881859d7a1bda7184415c1ecf2d6ac098</sha256>
+		<sha256>1738ff62882a7e4d18ba507e67d397825faf0c0619c149ba8396588432c1bec2</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>
