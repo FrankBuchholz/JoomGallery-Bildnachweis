@@ -1,5 +1,12 @@
 <?php
-
+/**
+ * *********************************************************************************
+ *    @plugin     PLG_TASK_BILDNACHWEIS                                                 **
+ *    @author     Frank Buchholz, frank.buchholz@web.de                           **
+ *    @copyright  2026  Frank Buchholz                                            **
+ *    @license    GNU General Public License version 3 or later                   **
+ * *********************************************************************************
+ */
 namespace Landfrauen\Plugin\Task\Bildnachweis\Extension;
 
 \defined('_JEXEC') or die;
@@ -27,6 +34,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 	use DatabaseAwareTrait;
 
 	// Task entry names containing "joomgallery" show up in the JoomGallery task list, too.
+	// (JoomGallery standard tasks use the prefix "joomgalleryTask." for their task names, but this plugin uses just "joomgallery." to avoid conflicts.)
 	protected const TASKS_MAP = [
 		'joomgallery.bildnachweis' => [
 			'langConstPrefix' => 'PLG_TASK_BILDNACHWEIS_TASK_RUN', // Language constant prefix for task name and description
@@ -142,8 +150,12 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 						$iid = $this->imageIdFromReference($url, []);
 
 						if ($iid > 0 && isset($images[$iid])) {
+							// Count only associations that were not already found via the tags
+							if (empty($imgArt[$iid][(int) $a->id])) {
+								$viaHtml++;
+							}
+
 							$imgArt[$iid][(int) $a->id] = true;
-							$viaHtml++;
 						}
 					}
 				}
@@ -164,8 +176,12 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 
 					// If a valid image ID is found, mark it as used in this article
 					if ($iid > 0 && isset($images[$iid])) {
+						// Count only associations that were not already found via tags or HTML
+						if (empty($imgArt[$iid][(int) $a->id])) {
+							$viaField++;
+						}
+
 						$imgArt[$iid][(int) $a->id] = true;
-						$viaField++;
 					} else {
 						// If no valid image ID is found, increment the unmatched count and store a sample for logging
 						$unmatched++;
@@ -192,6 +208,9 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 			$unused  = []; // Array to hold unused images
 			$linked  = 0;  // Count of images that are linked in articles
 			$sample  = []; // Sample of linked images for logging
+
+			$changeKinds = ['added' => 0, 'updated' => 0, 'removed' => 0]; // Kinds of description changes for logging
+			$removedIds  = []; // Image descriptions which get the div crossref removed
 
 			// Process all images
 			foreach ($images as $img) {
@@ -229,7 +248,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 				// Current description of the image
 				$old   = (string) $img->description; 
 
-				// Remove any existing cross-reference div including suurounding white space from the description
+				// Remove any existing cross-reference div including surrounding white space from the description
 				$clean = trim(preg_replace(self::DIV_SPACE_RE, '', $old)); 
 
 				// Build the new description by appending the cross-reference div if there are links
@@ -252,7 +271,22 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 
 				// If the new description differs from the old one, record the change
 				if ($new !== $old) {
-					$changes[$img->id] = [$old, $new];
+					// Nothing to add and nothing to remove: leave the description untouched (no whitespace-only changes)
+					$hadDiv = (bool) preg_match(self::DIV_RE, $old);
+					if ($div === '' && !$hadDiv) {
+						$new = $old;
+					} else {
+						$changes[$img->id] = [$old, $new];
+
+						// Classify the change: new cross reference, updated cross reference or removed cross reference
+						$kind = $div === '' ? 'removed' : ($hadDiv ? 'updated' : 'added');
+						$changeKinds[$kind]++;
+						
+						// Collect samples for images which get their div crossref removed
+						if ($kind === 'removed' && \count($removedIds) < 100) {
+							$removedIds[] = $img->id;
+						}
+					}
 				}
 			}
 
@@ -292,7 +326,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 			if ($listArt) {
 				$listArticle = $db->setQuery(
 					$db->getQuery(true)
-						->select($db->quoteName(['id', 'introtext', 'fulltext']))
+						->select($db->quoteName(['id', 'title', 'introtext', 'fulltext']))
 						->from($db->quoteName('#__content'))
 						->where($db->quoteName('id') . ' = ' . $listArt)
 				)->loadObject();
@@ -338,6 +372,19 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 
 			// Log the counts of images referenced via intro/fulltext fields or HTML attributes and unmatched references
 			$this->logTask(Text::sprintf('PLG_TASK_BILDNACHWEIS_LOG_STATS', $viaField, $viaHtml, $unmatched));
+
+			// Log the kinds of description changes
+			$this->logTask(Text::sprintf('PLG_TASK_BILDNACHWEIS_LOG_CHANGES', $changeKinds['added'], $changeKinds['updated'], $changeKinds['removed']));
+
+			// Log sample images which get their div crossref removed 
+			if ($removedIds) {
+				$this->logTask(Text::sprintf('PLG_TASK_BILDNACHWEIS_LOG_REMOVED_IDS', implode(', ', $removedIds)));
+			}
+
+			// Log the article that receives the list of unused images
+			if ($listArticle) {
+				$this->logTask(Text::sprintf('PLG_TASK_BILDNACHWEIS_LOG_LIST_ARTICLE', $listArt, (string) $listArticle->title, \count($unused)));
+			}
 
 			// Log samples of unmatched references for debugging purposes
 			foreach ($unmatchedSamples as $u) {

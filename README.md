@@ -12,6 +12,7 @@ Ein Joomla-Task-Plugin für **JoomGallery 4.4+**, das automatisch Rückverweise 
 * **Umfassende Verweiserkennung / Comprehensive Reference Detection:**
   * `{joomplu:ID}` Tags in Beiträgen
   * `{joomplucat:ID}` Kategorie-Tags in Beiträgen
+  * Die Codes `joomplu:ID` und `joomplucat:ID` werden auch in html-Tags (img) erkannt.
   * Einleitungs- und Beitragsbilder (`image_intro`, `image_fulltext` – erkannt über URL/ID oder Dateiname)
 * **Nicht-destruktive Bildbeschreibungen / Non-destructive Descriptions:** Ergänzt oder aktualisiert ausschließlich einen `<div id="crossref">`-Container in der Bildbeschreibung – bestehende Texte bleiben erhalten.
 * **Übersicht ungenutzter Bilder / Unused Images Overview:** Schreibt eine nach Kategorien sortierte Liste aller nicht referenzierten Bilder (inkl. `joomplulink:`-Verlinkung und Zeitstempel) in einen definierbaren Zielbeitrag.
@@ -49,13 +50,14 @@ Ein Joomla-Task-Plugin für **JoomGallery 4.4+**, das automatisch Rückverweise 
    * Wenn keine ID angegeben wird oder der Beitrag den Platzhalter nicht enthält, dann wird keine Liste erstellt.
 
 2. **Aufgabe anlegen / Create Scheduled Task:**
-   * Navigiere zu **JoomGallery → Aufgaben → Neu** (alternativ: **System → Verwalten → Geplante Aufgaben → Neu**).
+   * Navigiere zu **System → Verwalten → Geplante Aufgaben → Neu** (Danach ist die Aufgabe auch bei **JoomGallery → Aufgaben** zu sehen und kann auch dort ausgeführt werden.)
    * Wähle den Aufgabentyp **„JoomGallery: Bildnachweis aktualisieren“** (*JoomGallery: Update Image References*).
    * Konfiguriere die Parameter:
      * **Probelauf (Dry-Run):** Für den ersten Test auf *Ja* belassen.
      * **Sicherung anlegen:** *Ja* empfohlen (legt Datenbanktabelle `#__bildnachweis_bak` an).
      * **Beitrags-ID für ungenutzte Bilder:** ID des zuvor vorbereiteten Beitrags eintragen.
-   * Speichere die Aufgabe und führe sie über **Ausführen** testweise aus. Prüfe anschließend das Ausführungsprotokoll.
+     * **Protokolldatei festlegen:** (Optional) Bei **Erweitert** kann eine individuelle Protokolldatei angegeben werden, z.B. task_JoomGallery_cross_reference.log.php
+   * Speichere die Aufgabe und führe sie über **Ausführen** testweise aus. Prüfe anschließend das Ausführungsprotokoll im Verzeichnis `/administrator/logs`.
    * Stelle **Probelauf (Dry-Run)** auf *Nein*, sobald das Ergebnis im Log passt.
 
 ---
