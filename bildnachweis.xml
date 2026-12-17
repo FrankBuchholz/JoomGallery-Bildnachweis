@@ -2,20 +2,23 @@
 <extension type="plugin" group="task" method="upgrade">
 	<name>PLG_TASK_BILDNACHWEIS</name>
 	<author>Frank Buchholz</author>
-	<creationDate>2026-12-15</creationDate>
+	<creationDate>2026-12-17</creationDate>
 	<copyright>(C) 2026 Frank Buchholz</copyright>
 	<license>GNU General Public License version 3 or later; see LICENSE</license>
 	<authorEmail>frank.buchholz@web.de</authorEmail>
 	<authorUrl>https://github.com/FrankBuchholz</authorUrl>
-	<version>1.0.9</version>
+	<version>1.0.10</version>
 	<description>PLG_TASK_BILDNACHWEIS_XML_DESCRIPTION</description>
 
 	<namespace path="src">Landfrauen\Plugin\Task\Bildnachweis</namespace>
+
+	<scriptfile>script.php</scriptfile>
 
 	<files>
 		<folder plugin="bildnachweis">services</folder>
 		<folder>forms</folder>
 		<folder>src</folder>
+		<filename>script.php</filename>
 	</files>
 
 	<languages folder="language">

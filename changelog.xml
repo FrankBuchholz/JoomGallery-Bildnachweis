@@ -3,6 +3,28 @@
 	<changelog>
 		<element>bildnachweis</element>
 		<type>plugin</type>
+		<version>1.0.10</version>
+		<fix>
+			<item>Bereits zugeordnete Intro-/Beitragsbilder werden nicht mehr als nicht zugeordnet gezählt</item>
+		</fix>
+		<addition>
+			<item>Installationsskript ergänzt: Das Plugin wird bei der Erstinstallation automatisch aktiviert und legt eine vorkonfigurierte Standard-Aufgabe im Joomla-Scheduler (im Probelauf-Modus) an. Vor der Installation werden PHP- und Joomla-Version geprüft.</item>
+			<item>Neue Tags und URLs werden erkannt: {joomgallery:ID} und {joomgallerycat:ID} sowie JoomGallery-Bild-URLs in Verweisen und Bildern der Beiträge (auch mit &amp;amp; maskiert und als SEF-URL /image/ID). Beitrag von Tazzios (Pull-Request #1).</item>
+			<item>Der Beitrag für die Liste der nicht verwendeten Bilder wird über den Standard-Auswahldialog gewählt oder neu angelegt. Fehlt der Platzhalter im Beitrag, wird die Liste beim ersten echten Lauf am Ende des Einleitungstextes eingefügt. Beitrag von Tazzios.</item>
+			<item>Neue Option für ungenutzte Bilder: Liste in einem Beitrag schreiben oder die Bilder unveröffentlichen (mit Sicherung des alten Status; ohne gefundene Verwendungen wird nichts unveröffentlicht). Beitrag von Tazzios.</item>
+			<item>Die „Verwendet in“-Verweise in den Bildbeschreibungen sind abschaltbar, der Text davor ist einstellbar. Die Sicherung ist in zwei Optionen getrennt (Bildbeschreibungen / Beitrag und unveröffentlichte Bilder). Beitrag von Tazzios.</item>
+		</addition>
+		<change>
+			<item>Der Beitrag für die Liste ist optional: Ohne Beitrag wird keine Liste geschrieben und die Aufgabe endet ohne Fehler.</item>
+			<item>Die Sprachdateien werden zusätzlich aus dem globalen Sprachordner geladen, damit die Standardsprache der Website auch im Scheduler greift.</item>
+		</change>
+		<remove>
+			<item>Alle Aufgaben dieses Typs werden bei der Deinstallation des Plugins wieder aus dem Scheduler entfernt. Die Sicherungstabelle bleibt erhalten.</item>
+		</remove>
+	</changelog>
+	<changelog>
+		<element>bildnachweis</element>
+		<type>plugin</type>
 		<version>1.0.9</version>
 		<fix>
 			<item>Bilder ohne Verweis werden nicht mehr nur wegen überzähliger Leerzeichen als geändert gezählt.</item>

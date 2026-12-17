@@ -1,22 +1,35 @@
 # GitHub Actions Workflow (.github/workflows/release.yml), der bei jedem v*-Tag vollautomatisch:
+# - prüft, ob <version> in bildnachweis.xml zum Git-Tag passt,
 # - die Installations-ZIP-Datei (plg_task_bildnachweis_vX.X.X.zip) erstellt,
 # - den SHA256-Hash berechnet,
+# - die Änderungsnotizen für die Version aus changelog.xml extrahiert (Abbruch, falls kein Eintrag existiert),
 # - das GitHub Release veröffentlicht und die ZIP-Datei anhängt,
-# - update.xml automatisch mit der neuen Version, der neuen Download-URL und dem SHA256-Hash aktualisiert 
+# - update.xml automatisch mit der neuen Version, der neuen Download-URL und dem SHA256-Hash aktualisiert
 #   und direkt zurück in deinen main-Branch committet.
 #
-# Ablauf:
-#  Änderungen in den Dateien vornehmen, committen und pushen.  
-#  bildnachweis.xml
-#    <creationDate> anpassen und <version> hochsetzen (ohne "v", z. B. 1.0.1)
-#  changelog.xml
-#    Oben einen neuen Abschitt <changelog> mit <element>, <type> und <version> (ohne "v") ergänzen.
-#    Danach folgen optional die Abschnitte nach Art der Änderung <security>, <fix>, <language>, <addition>, <change>, <remove>, <note>. 
-#  git add bildnachweis.xml changelog.xml
-#  git status
-#  git commit -m "Release v1.0.1"
-#  git tag v1.0.1
-#  git push origin main v1.0.1
+# Checkliste & Ablauf für ein neues Release (Beispiel: v1.0.10):
+#
+# 1. Code & Doku fertigstellen:
+#    - Neue Dateien (z. B. script.php) im <files>-Block von bildnachweis.xml eintragen und unten im zip-Befehl ergänzen!
+#    - Bei Funktionsänderungen ggf. README.md und <description> in update.xml anpassen.
+#    - Änderungen committen und pushen.
+#
+# 2. Manifest & Changelog aktualisieren:
+#    - bildnachweis.xml: <creationDate> anpassen und <version> hochsetzen (ohne "v", z. B. 1.0.10).
+#    - changelog.xml: Oben einen neuen Abschnitt <changelog> mit <element>, <type> und <version> (ohne "v") ergänzen.
+#      Optional folgen die Abschnitte: <security>, <fix>, <language>, <addition>, <change>, <remove>, <note>.
+#
+# 3. Release-Tag setzen & pushen (startet automatisch diesen Workflow):
+#    git add bildnachweis.xml changelog.xml
+#    git status
+#    git commit -m "Release v1.0.10"
+#    git tag v1.0.10
+#    git push origin main v1.0.10
+#
+# 4. Nach dem Durchlauf (optional):
+#    - Unter "Actions" auf GitHub prüfen, ob der Workflow grün durchgelaufen ist.
+#    - Auf GitHub unter "Releases" den automatisch erstellten Release-Text bei Bedarf anpassen.
+#    - Lokal `git pull` ausführen, um den automatisch aktualisierten Stand der update.xml zu holen.
 
 name: Build & Release Joomla Plugin
 
@@ -55,11 +68,62 @@ jobs:
             echo "download_url=${DOWNLOAD_URL}"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Extract release notes from changelog.xml
+        id: notes
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - << 'PY'
+          import os
+          import uuid
+          import xml.etree.ElementTree as ET
+
+          version = os.environ["VERSION"]
+          root = ET.parse("changelog.xml").getroot()
+
+          entry = None
+          for c in root.findall("changelog"):
+              if (c.findtext("element") or "").strip() == "bildnachweis" and (c.findtext("version") or "").strip() == version:
+                  entry = c
+                  break
+
+          if entry is None:
+              raise SystemExit(f"changelog.xml enthaelt keinen Eintrag fuer Version {version}.")
+
+          titles = [
+            ("security", "Sicherheit"), 
+            ("fix", "Korrekturen"), 
+            ("language", "Sprache"),
+            ("addition", "Neu"), 
+            ("change", "Änderungen"), 
+            ("remove", "Entfernt"), 
+            ("note", "Hinweise")
+          ]
+
+          lines = []
+          for tag, title in titles:
+              items = [" ".join((i.text or "").split()) for i in entry.findall(f"{tag}/item")]
+              items = [i for i in items if i]
+              if items:
+                  lines.append(f"### {title}")
+                  lines += [f"* {i}" for i in items]
+                  lines.append("")
+
+          if not lines:
+              raise SystemExit(f"Der Eintrag fuer Version {version} in changelog.xml hat keine Punkte.")
+
+          body = "\n".join(lines).rstrip()
+          delim = "EOF_" + uuid.uuid4().hex
+          with open(os.environ.get("GITHUB_OUTPUT", "/dev/stdout"), "a", encoding="utf-8") as f:
+              f.write(f"body<<{delim}\n{body}\n{delim}\n")
+          PY
+
       - name: Package Joomla installation ZIP
         run: |
           mkdir -p build
           zip -r "build/${{ steps.meta.outputs.zip_name }}" \
             bildnachweis.xml \
+            script.php \
             forms \
             language \
             services \
@@ -79,8 +143,15 @@ jobs:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: "Release ${{ steps.meta.outputs.tag }}"
           body: |
-            ## Installation
-            Lade **`${{ steps.meta.outputs.zip_name }}`** herunter und installiere die Datei im Joomla-Backend unter **System → Installieren → Erweiterungen**.
+            ## Änderungen in ${{ steps.meta.outputs.tag }}
+
+            ${{ steps.notes.outputs.body }}
+
+            ---
+
+            ## Installation / Update
+            * **Neuinstallation:** Lade **`${{ steps.meta.outputs.zip_name }}`** herunter und installiere die Datei im Joomla-Backend unter **System → Installieren → Erweiterungen**.
+            * **Update:** Bestehende Installationen können über **System → Aktualisieren → Erweiterungen** aktualisiert werden.
 
             ### Checksum (SHA256)
             ```text
@@ -120,4 +191,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add update.xml
           git diff --staged --quiet || git commit -m "chore: update update.xml for ${{ steps.meta.outputs.tag }} [skip ci]"
+          git pull --rebase origin main
           git push origin main
