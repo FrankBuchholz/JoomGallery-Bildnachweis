@@ -21,6 +21,9 @@
 		<remove>
 			<item>Alle Aufgaben dieses Typs werden bei der Deinstallation des Plugins wieder aus dem Scheduler entfernt. Die Sicherungstabelle bleibt erhalten.</item>
 		</remove>
+		<note>
+			<item>Co-authored-by: Tazzios (23451105+Tazzios@users.noreply.github.com)</item>
+		</note>
 	</changelog>
 	<changelog>
 		<element>bildnachweis</element>

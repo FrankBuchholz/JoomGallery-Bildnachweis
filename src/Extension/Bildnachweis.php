@@ -176,7 +176,7 @@ final class Bildnachweis extends CMSPlugin implements SubscriberInterface
 					//if (preg_match_all('~\{joom(?:plu|gallery)(?:cat)?:\d++(?![\s|}\d])~', $text, $bad)) {
 							// Collect some samples showing (image ID (article ID))
 							//...
-					}
+					//}
 				}
 
 				// Html-tags: Precheck and optimized Regex for URLs in other src/href
