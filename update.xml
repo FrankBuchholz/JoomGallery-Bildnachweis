@@ -13,7 +13,7 @@
 		<downloads>
 			<downloadurl type="full" format="zip">https://github.com/FrankBuchholz/JoomGallery-Bildnachweis/releases/download/v1.0.9/plg_task_bildnachweis_v1.0.9.zip</downloadurl>
 		</downloads>
-		<sha256>1738ff62882a7e4d18ba507e67d397825faf0c0619c149ba8396588432c1bec2</sha256>
+		<sha256>3b46ddf2c0df536c9d7f8149ebbe2554a021b2fb9bd4f1c744817324754375d6</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>
